@@ -1,0 +1,40 @@
+name: Catatan harian
+
+on:
+  schedule:
+    - cron: '17 2 * * *' # 09.17 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catatan-harian
+  cancel-in-progress: false
+
+jobs:
+  catat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Simpan tanggal hari ini
+        env:
+          TZ: Asia/Jakarta
+          OWNER_ID: ${{ github.repository_owner_id }}
+          AUTHOR_EMAIL: ${{ vars.COMMIT_EMAIL }}
+        shell: bash
+        run: |
+          tanggal=$(date +%F)
+          printf '%s\n' "$tanggal" > tanggal.txt
+          git add -- tanggal.txt
+          if git diff --cached --quiet; then
+            echo "Tanggal $tanggal sudah tercatat."
+            exit 0
+          fi
+          git config user.name "$GITHUB_REPOSITORY_OWNER"
+          git config user.email "${AUTHOR_EMAIL:-${OWNER_ID}+${GITHUB_REPOSITORY_OWNER}@users.noreply.github.com}"
+          git commit -m "Catatan harian $tanggal"
+          git push origin HEAD
