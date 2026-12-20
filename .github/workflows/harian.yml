@@ -1,6 +1,9 @@
 name: Catatan harian
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/harian.yml']
   schedule:
     - cron: '17 2 * * *' # 09.17 WIB
   workflow_dispatch:
@@ -28,13 +31,19 @@ jobs:
         shell: bash
         run: |
           tanggal=$(date +%F)
-          printf '%s\n' "$tanggal" > tanggal.txt
-          git add -- tanggal.txt
-          if git diff --cached --quiet; then
-            echo "Tanggal $tanggal sudah tercatat."
-            exit 0
-          fi
           git config user.name "$GITHUB_REPOSITORY_OWNER"
           git config user.email "${AUTHOR_EMAIL:-${OWNER_ID}+${GITHUB_REPOSITORY_OWNER}@users.noreply.github.com}"
-          git commit -m "Catatan harian $tanggal"
+          for nomor in {1..5}; do
+            catatan="$tanggal $nomor/5"
+            if [[ -f tanggal.txt ]] && grep -Fxq "$catatan" tanggal.txt; then
+              continue
+            fi
+            if [[ $nomor == 1 ]]; then
+              printf '%s\n' "$catatan" > tanggal.txt
+            else
+              printf '%s\n' "$catatan" >> tanggal.txt
+            fi
+            git add -- tanggal.txt
+            git commit -m "Catatan harian $catatan"
+          done
           git push origin HEAD
