@@ -7,3 +7,7 @@ Workflow juga berjalan ketika file workflow diperbarui di `main`. Untuk menjalan
 Commit otomatis memakai alamat noreply pemilik repo. Jika GitHub belum mengaitkan commit dengan profil Anda, salin alamat noreply dari [pengaturan email GitHub](https://github.com/settings/emails) ke variabel repositori `COMMIT_EMAIL` melalui **Settings → Secrets and variables → Actions → Variables**. Perubahan ini berlaku untuk commit berikutnya.
 
 Jika push otomatis gagal, periksa izin tulis GitHub Actions dan aturan branch utama. Grafik kontribusi dapat memerlukan waktu hingga 24 jam untuk diperbarui. [Panduan GitHub](https://docs.github.com/en/account-and-profile/how-tos/contribution-settings/troubleshooting-missing-contributions)
+
+## Memeriksa hasil hari ini
+
+Buka [riwayat Catatan harian](https://github.com/BintangAbidzar/penghijauan/actions/workflows/harian.yml), pilih eksekusi terbaru, lalu buka job **catat**. Langkah **Simpan tanggal hari ini** menampilkan commit yang dibuat. Cocokkan hasilnya dengan [tanggal terakhir di branch utama](https://github.com/BintangAbidzar/penghijauan/blob/main/tanggal.txt).
