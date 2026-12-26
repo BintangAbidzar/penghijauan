@@ -1,6 +1,6 @@
 # Penghijauan GitHub
 
-GitHub Actions membuat lima commit di branch utama setiap hari sekitar pukul **09.17 WIB**. Setiap commit menambahkan satu baris ke `tanggal.txt`. File ini menampilkan catatan untuk tanggal terakhir dalam zona waktu Jakarta.
+GitHub Actions berjalan setiap hari sekitar pukul **09.17 WIB**. Untuk setiap tanggal baru, workflow memilih target 1–6 atau 8 commit secara acak. Target 1–3 lebih sering terpilih. Setiap commit mencatat nomor urut dan target hari itu di `tanggal.txt`.
 
 Workflow juga berjalan ketika file workflow diperbarui di `main`. Untuk menjalankannya secara manual, buka **Actions → Catatan harian → Run workflow**. Menjalankan ulang pada hari yang sama melewati nomor yang sudah tercatat.
 
