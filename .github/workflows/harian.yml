@@ -55,7 +55,19 @@ jobs:
             else
               printf '%s\n' "$catatan" >> tanggal.txt
             fi
-            git add -- tanggal.txt
+            sed -i -E \
+              -e "/^[a-z].* tanggal/I s/= \"[0-9-]+\";/= \"$tanggal\";/" \
+              -e "/^[a-z].* jumlah/I s/= [0-9]+;/= $nomor;/" \
+              -e "/^[a-z].* target/I s/= [0-9]+;/= $target;/" \
+              main.c main.cpp main.rs
+            git add -- tanggal.txt main.c main.cpp main.rs
             git commit -m "Catatan harian $catatan"
+          done
+
+          gcc -std=c11 -Wall -Wextra main.c -o laporan-c
+          g++ -std=c++17 -Wall -Wextra main.cpp -o laporan-cpp
+          rustc --edition=2021 main.rs -o laporan-rust
+          for program in laporan-c laporan-cpp laporan-rust; do
+            ./"$program" | diff -u tanggal.txt -
           done
           git push origin HEAD

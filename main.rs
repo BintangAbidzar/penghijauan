@@ -1,3 +1,9 @@
+const TANGGAL: &str = "2026-12-27";
+const JUMLAH: u8 = 8;
+const TARGET: u8 = 8;
+
 fn main() {
-    println!("Program Rust untuk Penghijauan");
+    for nomor in 1..=JUMLAH {
+        println!("{TANGGAL} {nomor}/{TARGET}");
+    }
 }
