@@ -1,6 +1,6 @@
-const TANGGAL: &str = "2026-12-29";
-const JUMLAH: u8 = 3;
-const TARGET: u8 = 3;
+const TANGGAL: &str = "2026-12-30";
+const JUMLAH: u8 = 1;
+const TARGET: u8 = 8;
 
 fn main() {
     for nomor in 1..=JUMLAH {

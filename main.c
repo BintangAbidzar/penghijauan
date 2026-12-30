@@ -1,8 +1,8 @@
 #include <stdio.h>
 
-static const char tanggal[] = "2026-12-29";
-static const int jumlah = 3;
-static const int target = 3;
+static const char tanggal[] = "2026-12-30";
+static const int jumlah = 1;
+static const int target = 8;
 
 int main(void) {
     for (int nomor = 1; nomor <= jumlah; ++nomor) {
