@@ -1,7 +1,7 @@
 #include <stdio.h>
 
 static const char tanggal[] = "2027-01-01";
-static const int jumlah = 2;
+static const int jumlah = 3;
 static const int target = 4;
 
 int main(void) {
