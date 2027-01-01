@@ -1,7 +1,7 @@
 #include <iostream>
 
 constexpr auto tanggal = "2027-01-01";
-constexpr int jumlah = 1;
+constexpr int jumlah = 2;
 constexpr int target = 4;
 
 int main() {
