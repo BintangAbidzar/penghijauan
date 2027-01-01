@@ -1,5 +1,5 @@
 const TANGGAL: &str = "2027-01-01";
-const JUMLAH: u8 = 3;
+const JUMLAH: u8 = 4;
 const TARGET: u8 = 4;
 
 fn main() {
