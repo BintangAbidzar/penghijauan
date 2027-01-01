@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330">
+<rect width="960" height="330" rx="14" fill="#101a29"/>
+<g font-family="sans-serif" font-size="15" fill="#e5effa">
+<text x="24" y="34">Median (ms) · 2027-01-02 — 2027-01-02</text>
+<text x="715" y="34" fill="#58d7af">● C</text>
+<text x="795" y="34" fill="#86b9ff">● C++</text>
+<text x="875" y="34" fill="#ffae72">● Rust</text>
+<text x="62" y="80" font-weight="bold">Quick Sort</text>
+<path d="M62 278h235" stroke="#344359"/>
+<text x="53" y="283" text-anchor="end">0</text>
+<path d="M62 193h235" stroke="#344359"/>
+<text x="53" y="198" text-anchor="end">2.5</text>
+<path d="M62 108h235" stroke="#344359"/>
+<text x="53" y="113" text-anchor="end">5</text>
+<circle cx="179.0" cy="144.5" r="3" fill="#58d7af"/>
+<circle cx="179.0" cy="145.2" r="3" fill="#86b9ff"/>
+<circle cx="179.0" cy="142.5" r="3" fill="#ffae72"/>
+<text x="179" y="307" text-anchor="middle">01-02</text>
+<text x="378" y="80" font-weight="bold">Merge Sort</text>
+<path d="M378 278h235" stroke="#344359"/>
+<text x="369" y="283" text-anchor="end">0</text>
+<path d="M378 193h235" stroke="#344359"/>
+<text x="369" y="198" text-anchor="end">3</text>
+<path d="M378 108h235" stroke="#344359"/>
+<text x="369" y="113" text-anchor="end">6</text>
+<circle cx="495.0" cy="140.6" r="3" fill="#58d7af"/>
+<circle cx="495.0" cy="161.2" r="3" fill="#86b9ff"/>
+<circle cx="495.0" cy="134.4" r="3" fill="#ffae72"/>
+<text x="495" y="307" text-anchor="middle">01-02</text>
+<text x="694" y="80" font-weight="bold">Binary Search</text>
+<path d="M694 278h235" stroke="#344359"/>
+<text x="685" y="283" text-anchor="end">0</text>
+<path d="M694 193h235" stroke="#344359"/>
+<text x="685" y="198" text-anchor="end">3</text>
+<path d="M694 108h235" stroke="#344359"/>
+<text x="685" y="113" text-anchor="end">6</text>
+<circle cx="811.0" cy="141.8" r="3" fill="#58d7af"/>
+<circle cx="811.0" cy="149.1" r="3" fill="#86b9ff"/>
+<circle cx="811.0" cy="242.7" r="3" fill="#ffae72"/>
+<text x="811" y="307" text-anchor="middle">01-02</text>
+</g></svg>

@@ -5,7 +5,17 @@
 Seberapa cepat C, C++ dan Rust mengurutkan 50.000 bilangan dan menjawab 50.000 pencarian? Setiap hari, GitHub Actions menjalankan ketiga program dengan masukan yang sama. Waktu lebih rendah berarti eksekusi lebih cepat pada mesin uji tersebut.
 
 <!-- report -->
-Hasil muncul setelah pengukuran pertama berhasil.
+### 2027-01-02 · Median dalam milidetik
+
+| Algoritma | C | C++ | Rust |
+|:---|---:|---:|---:|
+| Quick Sort | 3.927 | 3.904 | 3.984 |
+| Merge Sort | 4.850 | 4.122 | 5.067 |
+| Binary Search | 4.808 | 4.550 | 1.247 |
+
+![Tren waktu eksekusi hingga 30 hari pengukuran](trend.svg)
+
+[Unduh riwayat lengkap](history.csv)
 <!-- /report -->
 
 ## Cara membaca hasil
