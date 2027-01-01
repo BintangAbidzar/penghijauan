@@ -1,15 +1,45 @@
-# Penghijauan GitHub
+# Daily Algorithm Benchmark
 
-Tiga program mandiri menampilkan catatan harian yang sama dalam C (`main.c`), C++ (`main.cpp`), dan Rust (`main.rs`). Setiap commit otomatis memperbarui tanggal, jumlah, dan target di ketiga program. Sebelum push, GitHub Actions mengompilasi semuanya dan mencocokkan keluaran setiap program dengan `tanggal.txt`.
+[![Daily Algorithm Benchmark](https://github.com/BintangAbidzar/penghijauan/actions/workflows/harian.yml/badge.svg)](https://github.com/BintangAbidzar/penghijauan/actions/workflows/harian.yml)
 
-GitHub Actions berjalan setiap hari sekitar pukul **09.17 WIB**. Untuk setiap tanggal baru, workflow memilih target 1–6 atau 8 commit secara acak. Target 1–3 lebih sering terpilih. Setiap commit mencatat nomor urut dan target hari itu di `tanggal.txt`.
+Seberapa cepat C, C++ dan Rust mengurutkan 50.000 bilangan dan menjawab 50.000 pencarian? Setiap hari, GitHub Actions menjalankan ketiga program dengan masukan yang sama. Waktu lebih rendah berarti eksekusi lebih cepat pada mesin uji tersebut.
 
-Workflow juga berjalan ketika file workflow diperbarui di `main`. Untuk menjalankannya secara manual, buka **Actions → Catatan harian → Run workflow**. Menjalankan ulang pada hari yang sama melewati nomor yang sudah tercatat.
+<!-- report -->
+Hasil muncul setelah pengukuran pertama berhasil.
+<!-- /report -->
 
-Commit otomatis memakai alamat noreply pemilik repo. Jika GitHub belum mengaitkan commit dengan profil Anda, salin alamat noreply dari [pengaturan email GitHub](https://github.com/settings/emails) ke variabel repositori `COMMIT_EMAIL` melalui **Settings → Secrets and variables → Actions → Variables**. Perubahan ini berlaku untuk commit berikutnya.
+## Cara membaca hasil
 
-Jika push otomatis gagal, periksa izin tulis GitHub Actions dan aturan branch utama. Grafik kontribusi dapat memerlukan waktu hingga 24 jam untuk diperbarui. [Panduan GitHub](https://docs.github.com/en/account-and-profile/how-tos/contribution-settings/troubleshooting-missing-contributions)
+Setiap titik mewakili satu hari pengukuran. Garis menghubungkan maksimal 30 hari pengukuran terakhir. Setiap panel memiliki skala sendiri. Perbedaan perangkat keras runner, compiler, dan beban mesin dapat memengaruhi hasil. Bandingkan tren beberapa hari sebelum menarik kesimpulan.
 
-## Memeriksa hasil hari ini
+| Algoritma | Pekerjaan yang diukur |
+|:---|:---|
+| Quick Sort | Mengurutkan salinan data dengan pivot tengah dan partisi dua arah. |
+| Merge Sort | Mengurutkan salinan lain dengan buffer yang dialokasikan sebelum pengukuran. |
+| Binary Search | Mencari indeks pertama dengan nilai lebih besar atau sama dengan kunci pada data terurut. Hasilnya panjang data jika semua nilai lebih kecil. |
 
-Buka [riwayat Catatan harian](https://github.com/BintangAbidzar/penghijauan/actions/workflows/harian.yml), pilih eksekusi terbaru, lalu buka job **catat**. Langkah **Simpan tanggal hari ini** menampilkan commit yang dibuat. Cocokkan hasilnya dengan [tanggal terakhir di branch utama](https://github.com/BintangAbidzar/penghijauan/blob/main/tanggal.txt).
+## Metode
+
+- [C11](main.c) mengelola memori secara manual. [C++17](main.cpp) menggunakan vector, merge dan lower_bound dari STL. [Rust 2021](main.rs) menggunakan slice dan partition_point.
+- [Pengendali Python](.github/benchmark.py) membuat data dengan seed 42. Bilangan berada di rentang −50.000 sampai 49.999 dan kunci di rentang −60.000 sampai 59.999.
+- Setiap program menjalani satu putaran awal lalu tujuh putaran terukur, masing-masing dalam proses baru. Urutan bahasa dirotasi. Tabel menampilkan median setiap algoritma. Pembacaan input, penyalinan awal, pencetakan dan validasi berada di luar interval pengukuran.
+- Setiap hasil dibandingkan dengan referensi Python sorted dan bisect_left. Kasus uji mencakup data kosong, satu elemen, duplikat, urutan naik dan turun, serta batas bilangan bulat 32 bit. Kegagalan menghentikan publikasi.
+
+## Jalankan di Linux
+
+Gunakan GCC, G++, rustc dan Python 3.10 atau lebih baru dari direktori utama proyek.
+
+```sh
+gcc -std=c11 -O3 main.c -o bench-c
+g++ -std=c++17 -O3 main.cpp -o bench-cpp
+rustc --edition=2021 -C opt-level=3 main.rs -o bench-rust
+python3 .github/benchmark.py
+```
+
+Tambahkan `--publish` untuk memperbarui berkas laporan lokal. Setiap tanggal hanya memiliki satu hasil.
+
+## Jadwal
+
+[Workflow](.github/workflows/harian.yml) dijadwalkan pukul **09.17 WIB**. Eksekusi pertama yang berhasil pada tanggal tersebut di main menyimpan README, CSV dan grafik dalam satu commit. Perubahan kode juga memicu pengujian. Pull request hanya menjalankan pengujian dan pengukuran.
+
+Untuk menjalankan ulang, pilih [Actions → Daily Algorithm Benchmark → Run workflow](https://github.com/BintangAbidzar/penghijauan/actions/workflows/harian.yml). Catatan terakhir sebelum migrasi tersedia di [arsip](tanggal.txt).

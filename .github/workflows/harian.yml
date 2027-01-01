@@ -1,73 +1,54 @@
-name: Catatan harian
+name: Daily Algorithm Benchmark
 
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/harian.yml']
   schedule:
     - cron: '17 2 * * *' # 09.17 WIB
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['main.c', 'main.cpp', 'main.rs', '.github/benchmark.py', '.github/workflows/harian.yml']
+  pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: catatan-harian
+  group: benchmark-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  catat:
-    runs-on: ubuntu-latest
+  benchmark:
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      TZ: Asia/Jakarta
+      PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
-
-      - name: Simpan tanggal hari ini
+          ref: ${{ env.PUBLISH == 'true' && 'main' || github.sha }}
+          persist-credentials: ${{ env.PUBLISH == 'true' }}
+      - name: Compile C, C++ and Rust
+        run: |
+          gcc -std=c11 -O3 -Wall -Wextra -Werror main.c -o bench-c
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror main.cpp -o bench-cpp
+          rustc --edition=2021 -C opt-level=3 -D warnings main.rs -o bench-rust
+      - name: Validate algorithms and measure runtimes
+        run: python3 .github/benchmark.py ${{ env.PUBLISH == 'true' && '--publish' || '' }}
+      - name: Save daily report
+        if: env.PUBLISH == 'true'
         env:
-          TZ: Asia/Jakarta
           OWNER_ID: ${{ github.repository_owner_id }}
           AUTHOR_EMAIL: ${{ vars.COMMIT_EMAIL }}
-        shell: bash
         run: |
-          tanggal=$(date +%F)
+          git add -- README.md history.csv trend.svg
+          if git diff --cached --quiet; then
+            echo "Laporan hari ini sudah tersedia."
+            exit 0
+          fi
           git config user.name "$GITHUB_REPOSITORY_OWNER"
           git config user.email "${AUTHOR_EMAIL:-${OWNER_ID}+${GITHUB_REPOSITORY_OWNER}@users.noreply.github.com}"
-          # Gunakan kembali target hari ini, termasuk catatan format lama.
-          baris_pertama=''
-          if [[ -s tanggal.txt ]]; then
-            baris_pertama=$(head -n 1 tanggal.txt)
-          fi
-          if [[ $baris_pertama =~ ^"$tanggal"\ 1/([1-9][0-9]*)$ ]]; then
-            target=${BASH_REMATCH[1]}
-          else
-            pilihan=(1 1 2 2 2 3 3 4 5 6 8)
-            target=${pilihan[RANDOM % ${#pilihan[@]}]}
-          fi
-          for ((nomor=1; nomor<=target; nomor++)); do
-            catatan="$tanggal $nomor/$target"
-            if [[ -f tanggal.txt ]] && grep -Fxq "$catatan" tanggal.txt; then
-              continue
-            fi
-            if [[ $nomor == 1 ]]; then
-              printf '%s\n' "$catatan" > tanggal.txt
-            else
-              printf '%s\n' "$catatan" >> tanggal.txt
-            fi
-            sed -i -E \
-              -e "/^[a-z].* tanggal/I s/= \"[0-9-]+\";/= \"$tanggal\";/" \
-              -e "/^[a-z].* jumlah/I s/= [0-9]+;/= $nomor;/" \
-              -e "/^[a-z].* target/I s/= [0-9]+;/= $target;/" \
-              main.c main.cpp main.rs
-            git add -- tanggal.txt main.c main.cpp main.rs
-            git commit -m "Catatan harian $catatan"
-          done
-
-          gcc -std=c11 -Wall -Wextra main.c -o laporan-c
-          g++ -std=c++17 -Wall -Wextra main.cpp -o laporan-cpp
-          rustc --edition=2021 main.rs -o laporan-rust
-          for program in laporan-c laporan-cpp laporan-rust; do
-            ./"$program" | diff -u tanggal.txt -
-          done
-          git push origin HEAD
+          git commit -m "Benchmark C, C++ dan Rust $(tail -1 history.csv | cut -d, -f1)"
+          git push origin HEAD:main
