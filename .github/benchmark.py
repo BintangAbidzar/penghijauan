@@ -12,6 +12,9 @@ PROGRAMS = {"C": "./bench-c", "C++": "./bench-cpp", "Rust": "./bench-rust"}
 ALGORITHMS = ["Quick Sort", "Merge Sort", "Binary Search"]
 HISTORY = Path("history.csv")
 FIELDS = ["date", "language", "quick_ms", "merge_ms", "search_ms"]
+SCENARIOS = ["random", "ascending", "descending", "duplicates", "nearly-sorted",
+             "equal", "alternating", "wide-range", "hits", "misses",
+             "sorted-blocks", "negative"]
 
 
 def dataset(values, keys):
@@ -37,7 +40,7 @@ def measure(language, case):
     return times
 
 
-def benchmark():
+def test_algorithms():
     cases = [[], [1], [3] * 32, list(range(101)), list(range(100, -1, -1)),
              [2**31 - 1, -3, 2, -3, 0, -(2**31)]]
     for values in cases:
@@ -46,10 +49,48 @@ def benchmark():
             measure(language, case)
     print("Edge cases passed", flush=True)
 
+
+def scenario_data(name):
     rng = random.Random(42)
     values = [rng.randrange(-50000, 50000) for _ in range(50000)]
     keys = [rng.randrange(-60000, 60000) for _ in range(50000)]
-    case = dataset(values, keys)
+    if name == "ascending":
+        values.sort()
+    elif name == "descending":
+        values.sort(reverse=True)
+    elif name == "duplicates":
+        values = [rng.randrange(32) for _ in values]
+        keys = [rng.randrange(-8, 40) for _ in keys]
+    elif name == "nearly-sorted":
+        values.sort()
+        for _ in range(500):
+            i, j = rng.sample(range(len(values)), 2)
+            values[i], values[j] = values[j], values[i]
+    elif name == "equal":
+        values = [0] * len(values)
+        keys = [rng.randrange(-1, 2) for _ in keys]
+    elif name == "alternating":
+        values = [v for i in range(25000) for v in (-i, i)]
+    elif name == "wide-range":
+        values = [rng.randrange(-2**31, 2**31) for _ in values]
+        keys = [rng.randrange(-2**31, 2**31) for _ in keys]
+    elif name == "hits":
+        keys = rng.choices(values, k=len(keys))
+    elif name == "misses":
+        values = [2 * value for value in values]
+        keys = [2 * key + 1 for key in keys]
+    elif name == "sorted-blocks":
+        for start in range(0, len(values), 500):
+            values[start:start + 500] = sorted(values[start:start + 500])
+    elif name == "negative":
+        values = [rng.randrange(-100000, 0) for _ in values]
+        keys = [rng.randrange(-120000, 0) for _ in keys]
+    elif name != "random":
+        raise ValueError(name)
+    return dataset(values, keys)
+
+
+def benchmark(case):
     samples = {language: [] for language in PROGRAMS}
     order = list(PROGRAMS)
     for trial in range(8):
@@ -93,25 +134,28 @@ def draw_chart(rows):
         for j in sorted({0, len(days)-1}):
             px = x + (117 if len(days) == 1 else 235 if j else 0)
             svg.append(f'<text x="{px}" y="307" text-anchor="middle">{days[j][5:]}</text>')
-    Path("trend.svg").write_text("\n".join(svg + ["</g></svg>"]) + "\n")
+    Path("trend.svg").write_text("\n".join(svg + ["</g></svg>"]) + "\n", encoding="utf-8")
 
 
-def publish(day, results):
-    rows = []
-    if HISTORY.exists():
-        with HISTORY.open(newline="") as source:
-            reader = csv.reader(source)
-            if next(reader) != FIELDS:
-                raise ValueError("Unexpected CSV header")
-            rows = list(reader)
-    if any(row[0] == day for row in rows):
-        print(f"{day} already recorded")
-        return
+def read_history(path):
+    if not path.exists():
+        return []
+    with path.open(newline="") as source:
+        reader = csv.reader(source)
+        if next(reader) != FIELDS:
+            raise ValueError(f"Unexpected CSV header: {path}")
+        return list(reader)
+
+
+def publish(day, results, rows, path):
     rows.extend([day, lang, *times] for lang, times in results.items())
-    with HISTORY.open("w", newline="") as out:
+    path.parent.mkdir(exist_ok=True)
+    with path.open("w", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(FIELDS)
         writer.writerows(rows)
+    if path != HISTORY:
+        return
     draw_chart(rows)
     table = [f"### {day} · Median dalam milidetik", "",
              "| Algoritma | C | C++ | Rust |", "|:---|---:|---:|---:|"]
@@ -121,14 +165,40 @@ def publish(day, results):
     table.extend(["", "![Tren waktu eksekusi hingga 30 hari pengukuran](trend.svg)",
                   "", "[Unduh riwayat lengkap](history.csv)"])
     readme = Path("README.md")
-    before, rest = readme.read_text().split("<!-- report -->")
+    before, rest = readme.read_text(encoding="utf-8").split("<!-- report -->")
     _, after = rest.split("<!-- /report -->")
     readme.write_text(before + "<!-- report -->\n" + "\n".join(table)
-                      + "\n<!-- /report -->" + after)
+                      + "\n<!-- /report -->" + after, encoding="utf-8")
+
+
+def daily_plan(day):
+    # Seeding by Jakarta date keeps retries consistent even before the first push.
+    rng = random.Random(day)
+    return ["random", *rng.sample(SCENARIOS[1:], rng.randint(3, 11))]
+
+
+def run(day, save, commit):
+    test_algorithms()
+    plan = daily_plan(day) if save else SCENARIOS
+    for name in plan:
+        path = HISTORY if name == "random" else Path("results") / f"{name}.csv"
+        rows = read_history(path) if save else []
+        if any(row[0] == day for row in rows):
+            print(f"{day}: {name} already recorded")
+            continue
+        results = benchmark(scenario_data(name))
+        print(name, results, flush=True)
+        if save:
+            publish(day, results, rows, path)
+        if commit:
+            files = [str(path)]
+            if path == HISTORY:
+                files.extend(["README.md", "trend.svg"])
+            subprocess.run(["git", "add", "--", *files], check=True)
+            message = f"Benchmark {name} · C, C++ dan Rust · {day}"
+            subprocess.run(["git", "commit", "-m", message, "--", *files], check=True)
 
 
 if __name__ == "__main__":
-    results = benchmark()
-    print(results)
-    if "--publish" in sys.argv:
-        publish(date.today().isoformat(), results)
+    commit = "--commit" in sys.argv
+    run(date.today().isoformat(), "--publish" in sys.argv or commit, commit)

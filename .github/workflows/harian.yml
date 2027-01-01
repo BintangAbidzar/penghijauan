@@ -35,20 +35,16 @@ jobs:
           gcc -std=c11 -O3 -Wall -Wextra -Werror main.c -o bench-c
           g++ -std=c++17 -O3 -Wall -Wextra -Werror main.cpp -o bench-cpp
           rustc --edition=2021 -C opt-level=3 -D warnings main.rs -o bench-rust
-      - name: Validate algorithms and measure runtimes
-        run: python3 .github/benchmark.py ${{ env.PUBLISH == 'true' && '--publish' || '' }}
-      - name: Save daily report
+      - name: Test all scenarios
+        if: env.PUBLISH != 'true'
+        run: python3 .github/benchmark.py
+      - name: Measure and commit daily scenarios
         if: env.PUBLISH == 'true'
         env:
           OWNER_ID: ${{ github.repository_owner_id }}
           AUTHOR_EMAIL: ${{ vars.COMMIT_EMAIL }}
         run: |
-          git add -- README.md history.csv trend.svg
-          if git diff --cached --quiet; then
-            echo "Laporan hari ini sudah tersedia."
-            exit 0
-          fi
           git config user.name "$GITHUB_REPOSITORY_OWNER"
           git config user.email "${AUTHOR_EMAIL:-${OWNER_ID}+${GITHUB_REPOSITORY_OWNER}@users.noreply.github.com}"
-          git commit -m "Benchmark C, C++ dan Rust $(tail -1 history.csv | cut -d, -f1)"
+          python3 .github/benchmark.py --commit
           git push origin HEAD:main

@@ -18,6 +18,25 @@ Seberapa cepat C, C++ dan Rust mengurutkan 50.000 bilangan dan menjawab 50.000 p
 [Unduh riwayat lengkap](history.csv)
 <!-- /report -->
 
+## Skenario harian
+
+Setiap hari ada 4–12 skenario. Setiap skenario menjalankan ketiga algoritma dalam C, C++ dan Rust, lalu menyimpan sembilan median dalam satu commit. Semua commit dikirim bersama setelah seluruh pengujian berhasil.
+
+Tabel dan grafik memakai skenario acak yang sama setiap hari agar hasilnya bisa dibandingkan. Tiga hingga sebelas skenario tambahan dipilih secara acak berdasarkan tanggal Jakarta. [Riwayat per skenario](results/) tersedia dalam CSV sejak skenario tersebut pertama kali dijalankan.
+
+| Skenario | Masukan |
+|:---|:---|
+| ascending / descending | Data diurutkan naik atau turun |
+| duplicates | 32 kemungkinan nilai |
+| nearly-sorted | Data terurut dengan 500 pertukaran pasangan |
+| equal | Semua nilai nol |
+| alternating | Bilangan negatif dan positif berselang-seling |
+| wide-range | Seluruh rentang bilangan bulat bertanda 32 bit |
+| hits | Semua kunci pencarian ada di data |
+| misses | Data genap dan kunci ganjil sehingga semua pencarian meleset |
+| sorted-blocks | Setiap blok berisi 500 nilai yang sudah diurutkan |
+| negative | Seluruh nilai dan kunci negatif |
+
 ## Cara membaca hasil
 
 Setiap titik mewakili satu hari pengukuran. Garis menghubungkan maksimal 30 hari pengukuran terakhir. Setiap panel memiliki skala sendiri. Perbedaan perangkat keras runner, compiler, dan beban mesin dapat memengaruhi hasil. Bandingkan tren beberapa hari sebelum menarik kesimpulan.
@@ -31,7 +50,7 @@ Setiap titik mewakili satu hari pengukuran. Garis menghubungkan maksimal 30 hari
 ## Metode
 
 - [C11](main.c) mengelola memori secara manual. [C++17](main.cpp) menggunakan vector, merge dan lower_bound dari STL. [Rust 2021](main.rs) menggunakan slice dan partition_point.
-- [Pengendali Python](.github/benchmark.py) membuat data dengan seed 42. Bilangan berada di rentang −50.000 sampai 49.999 dan kunci di rentang −60.000 sampai 59.999.
+- [Pengendali Python](.github/benchmark.py) membuat data dengan seed 42. Pada skenario acak utama, bilangan berada di rentang −50.000 sampai 49.999 dan kunci di rentang −60.000 sampai 59.999.
 - Setiap program menjalani satu putaran awal lalu tujuh putaran terukur, masing-masing dalam proses baru. Urutan bahasa dirotasi. Tabel menampilkan median setiap algoritma. Pembacaan input, penyalinan awal, pencetakan dan validasi berada di luar interval pengukuran.
 - Setiap hasil dibandingkan dengan referensi Python sorted dan bisect_left. Kasus uji mencakup data kosong, satu elemen, duplikat, urutan naik dan turun, serta batas bilangan bulat 32 bit. Kegagalan menghentikan publikasi.
 
@@ -46,10 +65,10 @@ rustc --edition=2021 -C opt-level=3 main.rs -o bench-rust
 python3 .github/benchmark.py
 ```
 
-Tambahkan `--publish` untuk memperbarui berkas laporan lokal. Setiap tanggal hanya memiliki satu hasil.
+Perintah di atas menguji semua 12 skenario. Tambahkan `--publish` untuk memperbarui laporan lokal sesuai pilihan harian. Setiap skenario dicatat sekali per tanggal.
 
 ## Jadwal
 
-[Workflow](.github/workflows/harian.yml) dijadwalkan pukul **09.17 WIB**. Eksekusi pertama yang berhasil pada tanggal tersebut di main menyimpan README, CSV dan grafik dalam satu commit. Perubahan kode juga memicu pengujian. Pull request hanya menjalankan pengujian dan pengukuran.
+[Workflow](.github/workflows/harian.yml) dijadwalkan pukul **09.17 WIB**. Eksekusi ulang di main melewati skenario yang sudah tersimpan pada tanggal tersebut. Pull request menguji semua skenario tanpa publikasi.
 
 Untuk menjalankan ulang, pilih [Actions → Daily Algorithm Benchmark → Run workflow](https://github.com/BintangAbidzar/penghijauan/actions/workflows/harian.yml). Catatan terakhir sebelum migrasi tersedia di [arsip](tanggal.txt).
