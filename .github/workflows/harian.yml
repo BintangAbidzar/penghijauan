@@ -19,7 +19,7 @@ concurrency:
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
@@ -30,11 +30,6 @@ jobs:
         with:
           ref: ${{ env.PUBLISH == 'true' && 'main' || github.sha }}
           persist-credentials: ${{ env.PUBLISH == 'true' }}
-      - name: Compile C, C++ and Rust
-        run: |
-          gcc -std=c11 -O3 -Wall -Wextra -Werror main.c -o bench-c
-          g++ -std=c++17 -O3 -Wall -Wextra -Werror main.cpp -o bench-cpp
-          rustc --edition=2021 -C opt-level=3 -D warnings main.rs -o bench-rust
       - name: Test all scenarios
         if: env.PUBLISH != 'true'
         run: python3 .github/benchmark.py

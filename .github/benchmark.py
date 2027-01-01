@@ -5,10 +5,17 @@ from statistics import median
 import csv
 import math
 import random
+import re
 import subprocess
 import sys
 
 PROGRAMS = {"C": "./bench-c", "C++": "./bench-cpp", "Rust": "./bench-rust"}
+SOURCES = {"C": "main.c", "C++": "main.cpp", "Rust": "main.rs"}
+COMPILERS = {
+    "C": ["gcc", "-std=c11", "-O3", "-Wall", "-Wextra", "-Werror"],
+    "C++": ["g++", "-std=c++17", "-O3", "-Wall", "-Wextra", "-Werror"],
+    "Rust": ["rustc", "--edition=2021", "-C", "opt-level=3", "-D", "warnings"],
+}
 ALGORITHMS = ["Quick Sort", "Merge Sort", "Binary Search"]
 HISTORY = Path("history.csv")
 FIELDS = ["date", "language", "quick_ms", "merge_ms", "search_ms"]
@@ -171,6 +178,41 @@ def publish(day, results, rows, path):
                       + "\n<!-- /report -->" + after, encoding="utf-8")
 
 
+def history_path(name):
+    if name not in SCENARIOS:
+        raise ValueError(f"Unknown scenario: {name}")
+    return HISTORY if name == "random" else Path("results") / f"{name}.csv"
+
+
+def compile_and_verify(expected=None):
+    scenario = None
+    for lang, program in PROGRAMS.items():
+        subprocess.run([*COMPILERS[lang], SOURCES[lang], "-o", program], check=True)
+        report = subprocess.check_output([program, "--report"], text=True, timeout=5)
+        name, day, *fields = report.strip().split(",")
+        if scenario is None:
+            scenario = (name, day)
+        if scenario != (name, day) or (expected and expected != scenario):
+            raise ValueError(f"{lang}: inconsistent report date or scenario")
+        if fields[0] != lang or [day, *fields] not in read_history(history_path(name)):
+            raise ValueError(f"{lang}: --report differs from saved CSV")
+
+
+def update_reports(name, day, results):
+    for lang, filename in SOURCES.items():
+        path = Path(filename)
+        report = ",".join([name, day, lang, *results[lang]])
+        # Match only the report declaration, never algorithm or CLI strings.
+        source, count = re.subn(
+            r'^(.*\b(?:report\[\]|report|REPORT: &str) = )"[^"]*";$',
+            lambda match: f'{match[1]}"{report}";',
+            path.read_text(encoding="utf-8"), flags=re.MULTILINE,
+        )
+        if count != 1:
+            raise ValueError(f"{filename}: expected exactly one report declaration")
+        path.write_text(source, encoding="utf-8")
+
+
 def daily_plan(day):
     # Seeding by Jakarta date keeps retries consistent even before the first push.
     rng = random.Random(day)
@@ -181,7 +223,7 @@ def run(day, save, commit):
     test_algorithms()
     plan = daily_plan(day) if save else SCENARIOS
     for name in plan:
-        path = HISTORY if name == "random" else Path("results") / f"{name}.csv"
+        path = history_path(name)
         rows = read_history(path) if save else []
         if any(row[0] == day for row in rows):
             print(f"{day}: {name} already recorded")
@@ -190,8 +232,10 @@ def run(day, save, commit):
         print(name, results, flush=True)
         if save:
             publish(day, results, rows, path)
+            update_reports(name, day, results)
+            compile_and_verify((name, day))
         if commit:
-            files = [str(path)]
+            files = [str(path), *SOURCES.values()]
             if path == HISTORY:
                 files.extend(["README.md", "trend.svg"])
             subprocess.run(["git", "add", "--", *files], check=True)
@@ -200,5 +244,6 @@ def run(day, save, commit):
 
 
 if __name__ == "__main__":
+    compile_and_verify()
     commit = "--commit" in sys.argv
     run(date.today().isoformat(), "--publish" in sys.argv or commit, commit)

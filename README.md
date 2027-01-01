@@ -20,7 +20,7 @@ Seberapa cepat C, C++ dan Rust mengurutkan 50.000 bilangan dan menjawab 50.000 p
 
 ## Skenario harian
 
-Setiap hari ada 4–12 skenario. Setiap skenario menjalankan ketiga algoritma dalam C, C++ dan Rust, lalu menyimpan sembilan median dalam satu commit. Semua commit dikirim bersama setelah seluruh pengujian berhasil.
+Setiap hari ada 4–12 skenario. Setiap commit skenario menyimpan sembilan median dalam CSV dan memperbarui laporan bawaan di `main.c`, `main.cpp` dan `main.rs`. Sebelum commit, ketiga program dikompilasi ulang dan keluaran `--report` diperiksa terhadap CSV. Semua commit dikirim bersama setelah seluruh pengujian berhasil.
 
 Tabel dan grafik memakai skenario acak yang sama setiap hari agar hasilnya bisa dibandingkan. Tiga hingga sebelas skenario tambahan dipilih secara acak berdasarkan tanggal Jakarta. [Riwayat per skenario](results/) tersedia dalam CSV sejak skenario tersebut pertama kali dijalankan.
 
@@ -59,13 +59,12 @@ Setiap titik mewakili satu hari pengukuran. Garis menghubungkan maksimal 30 hari
 Gunakan GCC, G++, rustc dan Python 3.10 atau lebih baru dari direktori utama proyek.
 
 ```sh
-gcc -std=c11 -O3 main.c -o bench-c
-g++ -std=c++17 -O3 main.cpp -o bench-cpp
-rustc --edition=2021 -C opt-level=3 main.rs -o bench-rust
 python3 .github/benchmark.py
 ```
 
-Perintah di atas menguji semua 12 skenario. Tambahkan `--publish` untuk memperbarui laporan lokal sesuai pilihan harian. Setiap skenario dicatat sekali per tanggal.
+Perintah di atas mengompilasi ketiga program dan menguji semua 12 skenario. Tambahkan `--publish` untuk memperbarui laporan lokal dan ketiga berkas sumber sesuai pilihan harian. Setiap skenario dicatat sekali per tanggal.
+
+Untuk membaca hasil yang tersimpan pada commit saat ini, jalankan `./bench-c --report`, `./bench-cpp --report` atau `./bench-rust --report`. Urutan kolomnya adalah skenario, tanggal, bahasa, Quick Sort, Merge Sort dan Binary Search. Ketiga waktu ditampilkan dalam milidetik.
 
 ## Jadwal
 
